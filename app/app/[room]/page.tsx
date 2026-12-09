@@ -9,13 +9,12 @@ export const runtime = 'edge';
 
 export default async function Page({ params }: { params: Promise<{ room: string }> }) {
   const { room } = await params;
-
-  if (room === '0') {
-    return <Home demoMode={true} />;
-  }
-
   const { userId } = auth();
+
   if (!userId) {
+    if (room === '0') {
+      return <Home demoMode={true} />;
+    }
     redirect('/app/0');
   }
 
