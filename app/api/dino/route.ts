@@ -7,15 +7,8 @@ import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import decompress from 'decompress';
 
-const NVIDIA_API_KEY = process.env.NVIDIA_PERSONAL_API_KEY;
-
-if (!NVIDIA_API_KEY) {
-  throw new Error('NVIDIA_PERSONAL_API_KEY is not set in environment variables.');
-}
-
 const nvai_url = 'https://ai.api.nvidia.com/v1/cv/nvidia/nv-grounding-dino';
 const nvai_polling_url = 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/';
-const header_auth = `Bearer ${NVIDIA_API_KEY}`;
 
 // Constants for polling
 const MAX_RETRIES = 5;
@@ -24,6 +17,12 @@ const DELAY_BTW_RETRIES = 1000; // in milliseconds
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
+  const apiKey = process.env.NVIDIA_PERSONAL_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json({ error: 'Object detection is not configured.' }, { status: 503 });
+  }
+  const authorization = `Bearer ${apiKey}`;
+
   try {
     // Parse the form data
     const formData = await req.formData();
@@ -38,7 +37,7 @@ export async function POST(req: NextRequest) {
     const imageTempPath = await saveFileToTemp(imageFile);
 
     // Upload the image to NVIDIA API
-    const asset_id = await uploadAsset(imageTempPath, 'Input Image');
+    const asset_id = await uploadAsset(imageTempPath, 'Input Image', authorization);
 
     // Prepare the inputs for NVIDIA API
     const inputs = {
@@ -65,7 +64,7 @@ export async function POST(req: NextRequest) {
       'Content-Type': 'application/json',
       'NVCF-INPUT-ASSET-REFERENCES': asset_list,
       'NVCF-FUNCTION-ASSET-IDS': asset_list,
-      Authorization: header_auth,
+      Authorization: authorization,
     };
 
     // Make the request to NVIDIA API
@@ -88,7 +87,7 @@ export async function POST(req: NextRequest) {
       if (!nvcf_reqid) {
         throw new Error('NVCF-REQID not found in the response headers.');
       }
-      ({ jsonData } = await pollForResult(nvcf_reqid));
+      ({ jsonData } = await pollForResult(nvcf_reqid, authorization));
     } else {
       const errorText = await response.text();
       // console.error(`Unexpected response from NVIDIA API: ${response.status}, ${errorText}`);
@@ -127,11 +126,11 @@ async function saveFileToTemp(file: File): Promise<string> {
   return filePath;
 }
 
-async function uploadAsset(filePath: string, description: string): Promise<string> {
+async function uploadAsset(filePath: string, description: string, authorization: string): Promise<string> {
   const assets_url = 'https://api.nvcf.nvidia.com/v2/nvcf/assets';
 
   const headers = {
-    Authorization: header_auth,
+    Authorization: authorization,
     'Content-Type': 'application/json',
     accept: 'application/json',
   };
@@ -230,7 +229,7 @@ async function handleResponse(response: Response): Promise<{ jsonData: any; }> {
   }
 }
 
-async function pollForResult(nvcf_reqid: string): Promise<{ jsonData: any; }> {
+async function pollForResult(nvcf_reqid: string, authorization: string): Promise<{ jsonData: any; }> {
   let retries = MAX_RETRIES;
 
   while (retries > 0) {
@@ -240,7 +239,7 @@ async function pollForResult(nvcf_reqid: string): Promise<{ jsonData: any; }> {
       method: 'GET',
       headers: {
         accept: 'application/json',
-        Authorization: header_auth,
+        Authorization: authorization,
       },
     });
 
