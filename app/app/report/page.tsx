@@ -39,15 +39,6 @@ function Page() {
     }
   }, [isUserLoaded, paidUser]);
 
-  if (!paidUser) {
-    return (
-      <SubscriptionDialog
-        open={subscriptionDialogOpen}
-        onOpenChange={setSubscriptionDialogOpen}
-      />
-    );
-  }
-
   const [report, setReport] = useState<ReportRecord | null>(null);
   const [assessmentsByRoom, setAssessmentsByRoom] = useState<AssessmentData[]>([]);
   const [productsByRoom, setProductsByRoom] = useState<{ [roomName: string]: Product[] }>({});
@@ -55,7 +46,7 @@ function Page() {
 
   useEffect(() => {
     async function fetchData() {
-      if (!isUserLoaded || !isSessionLoaded) return;
+      if (!paidUser || !isUserLoaded || !isSessionLoaded) return;
 
       // If no user, load dummy data
       if (!user) {
@@ -159,7 +150,16 @@ function Page() {
     }
 
     fetchData();
-  }, [user, isUserLoaded, isSessionLoaded, client]);
+  }, [paidUser, user, isUserLoaded, isSessionLoaded, client]);
+
+  if (!paidUser) {
+    return (
+      <SubscriptionDialog
+        open={subscriptionDialogOpen}
+        onOpenChange={setSubscriptionDialogOpen}
+      />
+    );
+  }
 
   if (loading) {
     return <div>

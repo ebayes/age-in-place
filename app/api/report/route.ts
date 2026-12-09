@@ -33,14 +33,11 @@ const ReportResponse = z.object({
     )
 });
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
 export async function POST(req: Request) {
   try {
-    if (!process.env.OPENAI_API_KEY) {
-      return new NextResponse('Missing OpenAI API Key.', { status: 400 });
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      return new NextResponse('Report generation is not configured.', { status: 503 });
     }
 
     const user = await currentUser();
@@ -58,6 +55,7 @@ export async function POST(req: Request) {
 
     const { answers }: { answers: OnboardingAnswers } = await req.json();
 
+    const openai = new OpenAI({ apiKey });
     const openAiPromise = openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
@@ -109,8 +107,9 @@ Each section's content must:
       response_format: { type: "json_object" },
     });
 
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('OpenAI request timeout')), 50000);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error('OpenAI request timeout')), 50000);
     });
 
     try {
@@ -132,6 +131,8 @@ Each section's content must:
         return new NextResponse('Request timed out', { status: 504 });
       }
       throw error;
+    } finally {
+      clearTimeout(timeout);
     }
   } catch (error: any) {
     return new NextResponse(

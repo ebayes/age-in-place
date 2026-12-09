@@ -1,13 +1,13 @@
 // app/app/page.tsx
 
 import { redirect } from 'next/navigation';
-import { currentUser } from '@clerk/nextjs';
+import { auth } from '@clerk/nextjs';
 import { createClient } from '@supabase/supabase-js';
 
 export default async function Page() {
-  const user = await currentUser();
+  const { userId } = auth();
 
-  if (!user) {
+  if (!userId) {
     // User is not logged in, redirect to demo room
     redirect('/app/0');
     return;
@@ -19,20 +19,21 @@ export default async function Page() {
     process.env.SUPABASE_SERVICE_ROLE_KEY! // Use service role key for server-side operations
   );
 
-  // Fetch the user's rooms
-  const { data: rooms, error } = await supabaseAdmin
+  const { data: room, error } = await supabaseAdmin
     .from('assessments')
     .select('id')
-    .eq('user_id', user.id)
-    .order('id');
+    .eq('user_id', userId)
+    .order('id')
+    .limit(1)
+    .maybeSingle();
 
   if (error) {
     redirect('/app/0');
     return;
   }
 
-  if (rooms && rooms.length > 0) {
-    redirect(`/app/${rooms[0].id}`);
+  if (room) {
+    redirect(`/app/${room.id}`);
   } else {
     redirect('/app/new');
   }

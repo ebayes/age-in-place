@@ -37,7 +37,7 @@ import imageCompression from 'browser-image-compression';
 
 function NewRoom() {
   const router = useRouter();
-  const { user, isLoaded, isSignedIn } = useUser();
+  const { user, isSignedIn } = useUser();
   const { session } = useSession();
   const { openSignIn } = useClerk();
   const { refreshAssessments } = useAssessmentsContext();
@@ -83,30 +83,7 @@ function NewRoom() {
   }, [supabaseClient, selectedRoomName]);
 
   useEffect(() => {
-    console.log('Auth state:', {
-      isUserLoaded: isLoaded,
-      isSignedIn: isSignedIn,
-      hasUser: !!user,
-      hasSession: !!session,
-      sessionDetails: session ? {
-        accessToken: !!session.accessToken,
-        expires: session.expires,
-      } : null
-    });
-
-    console.log('Supabase Config:', {
-      url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-      hasAnonKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    });
-  
-    if (!user || !session || !supabaseClient) {
-      console.log('Missing dependencies:', {
-        hasUser: !!user,
-        hasSession: !!session,
-        hasSupabaseClient: !!supabaseClient
-      });
-      return;
-    }  
+    if (!user || !session || !supabaseClient) return;
     async function loadAvailableRooms() {
       try {
         if (!supabaseClient) {

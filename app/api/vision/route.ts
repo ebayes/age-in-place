@@ -15,15 +15,12 @@ const ModificationRecommendation = z.object({
     modifications: z.array(ModificationRecommendation)
   })
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-})
-
 export async function POST(req: Request) {
   try {
-    if (!process.env.OPENAI_API_KEY) {
-        return new NextResponse('Missing OpenAI API Key.', { status: 400 })
-      }
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey || !process.env.NVIDIA_PERSONAL_API_KEY) {
+      return new NextResponse('Image analysis is not configured.', { status: 503 })
+    }
   
     const user = await currentUser()
 
@@ -43,6 +40,7 @@ export async function POST(req: Request) {
 
     const { image, product_ids } = await req.json();
 
+    const openai = new OpenAI({ apiKey });
     const response = await openai.chat.completions.create({
         model: 'gpt-4o-mini',
         messages: [
