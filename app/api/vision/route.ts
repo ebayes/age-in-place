@@ -18,7 +18,7 @@ const ModificationRecommendation = z.object({
 export async function POST(req: Request) {
   try {
     const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
+    if (!apiKey || !process.env.NVIDIA_PERSONAL_API_KEY) {
       return new NextResponse('Image analysis is not configured.', { status: 503 })
     }
   
